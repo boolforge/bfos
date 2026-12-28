@@ -38,7 +38,7 @@ jobs:
           import struct
 
           header = bytearray(68)
-          header[:8] = b"BFOSBBA\\0"
+          header[:8] = b"BFOSBBA\0"
           struct.pack_into("<H", header, 8, 0)
           struct.pack_into("<H", header, 10, 0)
           struct.pack_into("<I", header, 12, 68)
