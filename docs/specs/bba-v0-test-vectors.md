@@ -71,7 +71,7 @@ For every header-field mutation, recompute the header CRC-32C after changing the
 | Bad header CRC | Flip one bit at byte 60 | CRC-32C |
 | Nonzero padding | Set byte 68 to 1 | Canonical zero-padding rule |
 | Unsupported codec | Set little-endian u16 at 108 to 1 | Codec support |
-| Misaligned payload | Set little-endian u32 at 104 to 8 | Payload alignment |
+| Misaligned payload | Set little-endian u32 at 104 to 16 | Payload alignment |
 | Out-of-file payload | Set little-endian u64 at 80 to 124 | Checked range/file bounds |
 | Zero stored size | Set little-endian u64 at 88 to 0 | Nonzero chunk size |
 | Reserved entry flags | Set little-endian u32 at 76 to 2 | Reserved entry flags |
