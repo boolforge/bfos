@@ -22,9 +22,10 @@ Dependency-ordered roadmap, not a date promise. A milestone completes only when 
 - [ ] Pin the initial Wasm Core specification release and feature allowlist; document the exact conformance target.
 - [ ] Select a host runtime after prototype measurements; do not make it a mandatory runtime for every profile.
 - [x] Implement an allocation-free, no-unsafe structural parser with checked arithmetic and borrowed payload slices.
-- [ ] Add remaining validation, hash, pack, and signing workflows; the initial bba-inspect command is now implemented.
+- [x] Add the bba-inspect CLI with a 512 MiB input cap and stable usage/I/O/format exit codes.
+- [ ] Add machine-readable output, hash verification, packing, signing, and installation workflows.
 - [ ] Add stable diagnostics, exit codes, and machine-readable output.
-- [x] Implement the golden vector and baseline malformed-input tests (15 passing tests; full mutation coverage and fuzzing remain open).
+- [x] Implement the golden vector and baseline malformed-input tests (22 passing tests; full mutation coverage and fuzzing remain open).
 - [ ] Add official Wasm tests and differential tests for the pinned profile.
 - [ ] Expand tests to every documented rejection mutation; fuzz parser and validator boundaries and retain regression cases.
 - [ ] Benchmark throughput, peak memory, cold start, and small-file overhead.

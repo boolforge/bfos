@@ -32,5 +32,51 @@ jobs:
         run: cargo fmt --manifest-path crates/bba-core/Cargo.toml -- --check
       - name: Run tests
         run: cargo test --manifest-path crates/bba-core/Cargo.toml --all-targets
+      - name: Exercise inspector against valid and invalid artifacts
+        run: |
+          python3 - <<'PY'
+          import struct
+
+          header = bytearray(68)
+          header[:8] = b"BFOSBBA\\0"
+          struct.pack_into("<H", header, 8, 0)
+          struct.pack_into("<H", header, 10, 0)
+          struct.pack_into("<I", header, 12, 68)
+          struct.pack_into("<I", header, 16, 0)
+          struct.pack_into("<Q", header, 20, 124)
+          struct.pack_into("<Q", header, 28, 72)
+          struct.pack_into("<I", header, 36, 1)
+          struct.pack_into("<I", header, 40, 48)
+          struct.pack_into("<Q", header, 44, 0)
+          struct.pack_into("<Q", header, 52, 0)
+          struct.pack_into("<I", header, 60, 0)
+          struct.pack_into("<I", header, 64, 0)
+
+          def crc32c(data):
+              crc = 0xFFFFFFFF
+              for byte in data:
+                  crc ^= byte
+                  for _ in range(8):
+                      crc = (crc >> 1) ^ (0x82F63B78 if crc & 1 else 0)
+              return crc ^ 0xFFFFFFFF
+
+          struct.pack_into("<I", header, 60, crc32c(header))
+          entry = bytearray(48)
+          entry[:4] = b"DATA"
+          struct.pack_into("<IQQQIHHII", entry, 4, 0, 120, 4, 4, 4, 0, 0, 0xFFFFFFFF, 0)
+          artifact = bytes(header) + bytes(4) + bytes(entry) + b"TEST"
+          assert len(artifact) == 124
+          with open("/tmp/bfos-valid.bba", "wb") as output:
+              output.write(artifact)
+          PY
+          cargo run --quiet --manifest-path crates/bba-core/Cargo.toml --bin bba-inspect -- /tmp/bfos-valid.bba | grep -q "^BBA v0: valid$"
+          printf 'bad' > /tmp/bfos-invalid.bba
+          if cargo run --quiet --manifest-path crates/bba-core/Cargo.toml --bin bba-inspect -- /tmp/bfos-invalid.bba; then
+            echo "expected invalid BBA to be rejected"
+            exit 1
+          else
+            status=$?
+            test "$status" -eq 4
+          fi
       - name: Run Clippy
         run: cargo clippy --manifest-path crates/bba-core/Cargo.toml --all-targets -- -D warnings
