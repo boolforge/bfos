@@ -69,7 +69,7 @@ The previous field-width shorthand was ambiguous; the explicit offsets above are
 5. Require directory_entry_size == 48; bound directory_count by implementation policy before multiplication.
 6. Compute directory byte length with checked multiplication and validate the complete directory range without overflow.
 7. Require the directory offset and count to be both zero or both nonzero. When nonempty, require the directory to be 8-byte aligned, begin at or after byte 68, fit entirely within the file, and not overlap the header.
-8. Validate each entry's flags (only CRITICAL may be set), codec, reserved fields, nonzero stored size, alignment, checked end offset, and file bounds.
+8. Validate each entry's flags (only CRITICAL may be set), codec, reserved fields, nonzero stored size, alignment, checked end offset, and file bounds. Every chunk must begin at or after the end of the directory; v0 places the complete directory before all payload chunks.
 9. Require entries to be sorted by ascending offset; reject overlapping payload ranges and any payload intersecting the header or directory. Require all unclaimed padding gaps to contain only zero bytes.
 10. If manifest offset/size are nonzero, require exactly one MANF entry whose offset and stored size match them. If both are zero, reject any MANF entry. Reject half-present (only one zero) manifest fields.
 11. Validate HASH/SIGN cross-references only after the directory structure is safe to traverse.
@@ -80,14 +80,14 @@ This is a parsing order, not a substitute for resource limits. Apply a policy ma
 ## Initial chunk taxonomy
 
 - MANF: canonical manifest; deterministic CBOR preferred, schema/version mandatory.
-- NATIVE: target-specific executable payload naming object format and ABI.
-- RELOC: relocation metadata only when not already self-contained in payload format.
+- NATV: target-specific executable payload naming object format and ABI.
+- RELO: relocation metadata only when not already self-contained in payload format.
 - PORT: portable validated module; initially reuse WebAssembly Core profile, not a new VM.
 - DEPS: dependency identities and version constraints.
 - CAPR: requested capabilities and limits.
 - SIGN: detached signature envelope over canonical manifest and ordered chunk digests.
 - HASH: digest algorithm IDs and chunk hashes.
-- DBG: optional debug/symbol data.
+- DBUG: optional debug/symbol data.
 - SRCM: optional source/build provenance map.
 - DATA: resources/assets.
 - SBOM: dependency inventory and license metadata.
