@@ -19,30 +19,70 @@ BBA is not a universal CPU instruction set, universal ABI, or replacement for EL
 
 ## Proposed v0 fixed header (little-endian)
 
-All offsets are absolute from file start. Fixed-width fields, bounded counts and checked arithmetic are mandatory.
+All offsets are absolute from file start. The v0 fixed header is exactly 68 bytes. All arithmetic must be checked before converting a file offset to an in-memory index. Implementations with 16/32-bit native pointers must still parse the 64-bit on-disk fields without truncation.
 
-| Field | Width | Meaning |
-|---|---:|---|
-| magic | 8 | ASCII BFOSBBA followed by NUL |
-| major/minor | 2 + 2 | format version |
-| header_size | 4 | minimum fixed header size |
-| flags | 4 | defined bits only |
-| file_size | 8 | exact byte length |
-| directory_offset | 8 | chunk directory offset |
-| directory_count | 4 | bounded number of entries |
-| directory_entry_size | 4 | exact versioned entry size |
-| manifest_offset/size | 8 + 8 | optional manifest range |
-| header_crc32c | 4 | corruption check, not security |
-| reserved | 4 | must be zero |
+| Field | Offset | Width | Meaning |
+|---|---:|---:|---|
+| magic | 0 | 8 | ASCII BFOSBBA followed by NUL |
+| major | 8 | 2 | Major format version; v0 proposal uses 0 |
+| minor | 10 | 2 | Minor format version; v0 proposal uses 0 |
+| header_size | 12 | 4 | Must be 68 for this v0 layout |
+| flags | 16 | 4 | Only assigned bits may be set; all currently reserved bits are zero |
+| file_size | 20 | 8 | Exact file length in bytes |
+| directory_offset | 28 | 8 | Absolute directory offset; 8-byte aligned |
+| directory_count | 36 | 4 | Bounded number of directory entries |
+| directory_entry_size | 40 | 4 | Must be 48 for this v0 layout |
+| manifest_offset | 44 | 8 | Absolute MANF payload offset; zero when absent |
+| manifest_size | 52 | 8 | MANF payload size; zero when absent |
+| header_crc32c | 60 | 4 | CRC-32C over the complete 68-byte header with this field zeroed |
+| reserved | 64 | 4 | Must be zero |
 
-Each directory entry: type (4), flags (4), offset (8), stored_size (8), unpacked_size (8), alignment (4), codec (2), reserved (2), digest_index (4), reserved (4). Directory entries are sorted by offset for streaming and overlap detection. Use 64-bit file offsets, while 16/32-bit implementations support bounded files without requiring a 64-bit address space.
+The CRC-32C parameters are: reflected Castagnoli polynomial 0x82F63B78, initial value 0xFFFFFFFF, final XOR 0xFFFFFFFF. CRC is for accidental-corruption detection only; it is not an authenticity or security check. Signature and digest verification remain separate.
+
+For v0, header_size and directory_entry_size are exact, not minimums. Future incompatible structural changes require a new major version. Do not silently interpret extension bytes under v0.
+
+## Proposed v0 directory entry (little-endian)
+
+Each directory entry is exactly 48 bytes:
+
+| Field | Offset within entry | Width | Meaning |
+|---|---:|---:|---|
+| type | 0 | 4 | Four-byte chunk type |
+| flags | 4 | 4 | Defined bits only; unknown critical flags fail closed |
+| offset | 8 | 8 | Absolute payload offset |
+| stored_size | 16 | 8 | Number of bytes stored in the file; nonzero |
+| unpacked_size | 24 | 8 | Exact decoded size; equals stored_size when codec is NONE |
+| alignment | 32 | 4 | Power-of-two alignment from 1 through 1 MiB |
+| codec | 36 | 2 | 0 = NONE in v0; other values are unsupported until specified |
+| reserved | 38 | 2 | Must be zero |
+| digest_index | 40 | 4 | Index into the HASH table; 0xFFFFFFFF means no digest record |
+| reserved2 | 44 | 4 | Must be zero |
+
+The previous field-width shorthand was ambiguous; the explicit offsets above are normative for the proposed v0 layout. The entry is 48 bytes, not 44 bytes.
+
+## v0 structural validation order
+
+1. Require at least 68 input bytes before reading the fixed header.
+2. Check magic, major/minor, exact header_size, known header flags, and zero reserved field.
+3. Verify CRC-32C with bytes 60–63 treated as zero.
+4. Require file_size to equal the supplied file length and reject values not representable by the implementation's checked indexing operations.
+5. Require directory_entry_size == 48; bound directory_count by implementation policy before multiplication.
+6. Compute directory byte length with checked multiplication and validate the complete directory range without overflow.
+7. Require the directory to be 8-byte aligned and not overlap the header.
+8. Validate each entry's flags, codec, reserved fields, nonzero stored size, alignment, checked end offset, and file bounds.
+9. Require entries to be sorted by ascending offset; reject overlapping payload ranges and any payload intersecting the header or directory.
+10. If manifest offset/size are nonzero, require exactly one MANF entry whose offset and stored size match them. If both are zero, reject any MANF entry. Reject half-present (only one zero) manifest fields.
+11. Validate HASH/SIGN cross-references only after the directory structure is safe to traverse.
+12. Reject duplicate singleton chunks such as MANF, SIGN, and HASH unless a later version explicitly defines multiplicity.
+
+This is a parsing order, not a substitute for resource limits. Apply a policy maximum to file size, directory count, manifest size, chunk count, and any decoded size before allocation.
 
 ## Initial chunk taxonomy
 
 - MANF: canonical manifest; deterministic CBOR preferred, schema/version mandatory.
 - NATIVE: target-specific executable payload naming object format and ABI.
 - RELOC: relocation metadata only when not already self-contained in payload format.
-- PORT: portable validated module; initially reuse WebAssembly core/component profile, not a new VM.
+- PORT: portable validated module; initially reuse WebAssembly Core profile, not a new VM.
 - DEPS: dependency identities and version constraints.
 - CAPR: requested capabilities and limits.
 - SIGN: detached signature envelope over canonical manifest and ordered chunk digests.
@@ -52,7 +92,7 @@ Each directory entry: type (4), flags (4), offset (8), stored_size (8), unpacked
 - DATA: resources/assets.
 - SBOM: dependency inventory and license metadata.
 
-Unknown non-critical chunks may be skipped. Unknown critical chunks make the artifact unsupported. Compression is per chunk, optional and bounded; enforce decompressed-size and ratio limits before allocation.
+Unknown non-critical chunks may be skipped. Unknown critical chunks make the artifact unsupported. Compression is deferred from v0: only codec NONE is defined initially. Any future codec must define maximum decoded size, maximum expansion ratio, streaming behavior, and failure semantics before implementation.
 
 ## Manifest requirements
 
