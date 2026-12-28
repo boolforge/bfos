@@ -48,7 +48,7 @@ Each directory entry is exactly 48 bytes:
 | Field | Offset within entry | Width | Meaning |
 |---|---:|---:|---|
 | type | 0 | 4 | Four-byte chunk type |
-| flags | 4 | 4 | Defined bits only; unknown critical flags fail closed |
+| flags | 4 | 4 | Bit 0 = CRITICAL; bits 1–31 must be zero |
 | offset | 8 | 8 | Absolute payload offset |
 | stored_size | 16 | 8 | Number of bytes stored in the file; nonzero |
 | unpacked_size | 24 | 8 | Exact decoded size; equals stored_size when codec is NONE |
