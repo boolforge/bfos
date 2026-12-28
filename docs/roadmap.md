@@ -12,6 +12,7 @@ Dependency-ordered roadmap, not a date promise. A milestone completes only when 
 - [x] Record the memory-object, paging, tiering, and virtualization architecture proposal.
 - [x] Evaluate Wasmtime, Wasmi, WAMR, and wasm3 as distinct runtime candidates.
 - [x] Specify explicit proposed BBA v0 header and directory offsets, field widths, CRC-32C parameters, and structural validation order.
+- [x] Add an initial hand-checked BBA v0 valid artifact and malformed-input mutation corpus.
 - [ ] Select the implementation language, finalize the target matrix, and choose a project license.
 
 ## M1 — BBA host tooling
@@ -21,7 +22,8 @@ Dependency-ordered roadmap, not a date promise. A milestone completes only when 
 - [ ] Implement a no-unsafe parser with checked arithmetic and caller-provided workspace.
 - [ ] Add inspect and validate commands before hash, pack, and signing workflows.
 - [ ] Add stable diagnostics, exit codes, and machine-readable output.
-- [ ] Create golden valid/invalid fixtures, official Wasm tests, and differential tests.
+- [ ] Implement the golden vector and rejection mutations in executable tests.
+- [ ] Add official Wasm tests and differential tests for the pinned profile.
 - [ ] Fuzz parser and validator boundaries; retain regression cases.
 - [ ] Benchmark throughput, peak memory, cold start, and small-file overhead.
 

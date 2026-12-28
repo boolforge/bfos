@@ -39,7 +39,7 @@ All offsets are absolute from file start. The v0 fixed header is exactly 68 byte
 
 The CRC-32C parameters are: reflected Castagnoli polynomial 0x82F63B78, initial value 0xFFFFFFFF, final XOR 0xFFFFFFFF. The standard check value for ASCII 123456789 is 0xE3069283. CRC is for accidental-corruption detection only; it is not an authenticity or security check. Signature and digest verification remain separate.
 
-For v0, header_size and directory_entry_size are exact, not minimums. Future incompatible structural changes require a new major version. Do not silently interpret extension bytes under v0.
+For v0, header_size and directory_entry_size are exact, not minimums. Future incompatible structural changes require a new major version. Do not silently interpret extension bytes under v0. Any padding bytes between the header, directory, and payload chunks must be zero; nonzero unclaimed bytes are rejected to keep the encoding canonical.
 
 ## Proposed v0 directory entry (little-endian)
 
@@ -58,7 +58,7 @@ Each directory entry is exactly 48 bytes:
 | digest_index | 40 | 4 | Index into the HASH table; 0xFFFFFFFF means no digest record |
 | reserved2 | 44 | 4 | Must be zero |
 
-The previous field-width shorthand was ambiguous; the explicit offsets above are normative for the proposed v0 layout. The entry is 48 bytes, not 44 bytes. An unknown chunk type with CRITICAL set makes the artifact unsupported; an unknown non-critical chunk may be skipped after its structural bounds and digest metadata have been validated. A known chunk may also be marked critical. No other entry flag semantics are defined in v0.
+The previous field-width shorthand was ambiguous; the explicit offsets above are normative for the proposed v0 layout. The entry is 48 bytes, not 44 bytes. An unknown chunk type with CRITICAL set makes the artifact unsupported; an unknown non-critical chunk may be skipped after its structural bounds and digest metadata have been validated. A known chunk may also be marked critical. No other entry flag semantics are defined in v0. An unknown chunk type with CRITICAL set makes the artifact unsupported; an unknown non-critical chunk may be skipped after its structural bounds and digest metadata have been validated. A known chunk may also be marked critical. No other entry flag semantics are defined in v0.
 
 ## v0 structural validation order
 
@@ -70,7 +70,7 @@ The previous field-width shorthand was ambiguous; the explicit offsets above are
 6. Compute directory byte length with checked multiplication and validate the complete directory range without overflow.
 7. Require the directory offset and count to be both zero or both nonzero. When nonempty, require the directory to be 8-byte aligned, begin at or after byte 68, fit entirely within the file, and not overlap the header.
 8. Validate each entry's flags (only CRITICAL may be set), codec, reserved fields, nonzero stored size, alignment, checked end offset, and file bounds.
-9. Require entries to be sorted by ascending offset; reject overlapping payload ranges and any payload intersecting the header or directory.
+9. Require entries to be sorted by ascending offset; reject overlapping payload ranges and any payload intersecting the header or directory. Require all unclaimed padding gaps to contain only zero bytes.
 10. If manifest offset/size are nonzero, require exactly one MANF entry whose offset and stored size match them. If both are zero, reject any MANF entry. Reject half-present (only one zero) manifest fields.
 11. Validate HASH/SIGN cross-references only after the directory structure is safe to traverse.
 12. Reject duplicate singleton chunks such as MANF, SIGN, and HASH unless a later version explicitly defines multiplicity.
