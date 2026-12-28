@@ -13,7 +13,9 @@ Dependency-ordered roadmap, not a date promise. A milestone completes only when 
 - [x] Evaluate Wasmtime, Wasmi, WAMR, and wasm3 as distinct runtime candidates.
 - [x] Specify explicit proposed BBA v0 header and directory offsets, field widths, CRC-32C parameters, and structural validation order.
 - [x] Add an initial hand-checked BBA v0 valid artifact and malformed-input mutation corpus.
-- [ ] Select the implementation language, finalize the target matrix, and choose a project license.
+- [x] Record a provisional language split: Rust for host tooling/mainstream prototypes; C/assembly and target compilers for tiny/hardware-specific code.
+- [ ] Validate the language strategy with a bootable kernel and cross-target compiler prototypes; finalize the target matrix.
+- [ ] Choose a project license and dependency policy.
 
 ## M1 — BBA host tooling
 - [x] Draft the v0 wire layout and structural validation order (still an RFC; validate with fixtures before freezing).
