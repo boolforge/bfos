@@ -86,7 +86,7 @@ This is a parsing order, not a substitute for resource limits. Apply a policy ma
 - DEPS: dependency identities and version constraints.
 - CAPR: requested capabilities and limits.
 - SIGN: detached signature envelope over canonical manifest and ordered chunk digests.
-- HASH: digest algorithm IDs and chunk hashes.
+- HASH: digest algorithm IDs and chunk hashes. The v0 HASH payload schema and digest-index bounds remain unspecified; structural readers must not claim to verify chunk digests until that schema is defined.
 - DBUG: optional debug/symbol data.
 - SRCM: optional source/build provenance map.
 - DATA: resources/assets.

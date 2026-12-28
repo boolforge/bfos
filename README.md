@@ -2,7 +2,7 @@
 
 **BFOS** is an independent, from-scratch operating-system and systems-toolchain project. It takes inspiration from the small, fast, assembly-centric OS tradition and from Bits Runner's custom-language approach, while aiming for a broader, safer, more portable and more rigorously engineered platform.
 
-> Status: research and architecture baseline. No kernel, compiler, ABI, or executable format is production-ready yet. Specifications in `docs/` are proposals until implemented and tested.
+> Status: research, architecture, and first host-tool prototypes. The BBA parser is experimental; no kernel, compiler, ABI, or executable format is production-ready yet. Specifications in `docs/` are proposals until implemented and tested.
 
 ## Project goals
 
@@ -30,7 +30,7 @@
 - `docs/research/` — source-linked research, project comparisons, and video/comment research.
 - `docs/decisions/` — architecture decision records.
 - `spec/` — machine-readable schemas and conformance fixtures once the format stabilizes.
-- `tools/`, `compiler/`, `boot/`, `kernel/`, `runtime/`, `userspace/`, `tests/` — implementation areas introduced incrementally.
+- `crates/` — shared Rust libraries and host-side components, beginning with the experimental BBA parser.\n- `tools/`, `compiler/`, `boot/`, `kernel/`, `runtime/`, `userspace/`, `tests/` — implementation areas introduced incrementally.
 
 ## First milestones
 
@@ -42,7 +42,7 @@
 6. Add memory/process primitives, userspace loading, capability-based services, storage, drivers, and UI.
 7. Expand architectures and hardware only after conformance and test coverage exist.
 
-## Research baseline
+## Development\n\nRun the initial BBA parser tests with:\n\n```sh\ncargo test --manifest-path crates/bba-core/Cargo.toml --all-targets\n```\n\n## Research baseline
 
 See [Research and inspiration](docs/research/landscape.md), [Binary artifact proposal](docs/specs/bba-proposal.md), [Security model](docs/architecture/security-model.md), and [Roadmap](docs/roadmap.md).
 

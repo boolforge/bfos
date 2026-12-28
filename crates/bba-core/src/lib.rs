@@ -406,6 +406,8 @@ fn read_u64(bytes: &[u8], offset: usize) -> u64 {
 
 #[cfg(test)]
 mod tests {
+    extern crate std;
+    use std::vec;
     use super::*;
 
     const GOLDEN: [u8; 124] = [
