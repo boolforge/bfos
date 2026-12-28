@@ -49,7 +49,10 @@ fn main() -> ExitCode {
         return ExitCode::from(3);
     }
     if !u64::try_from(bytes.len()).is_ok_and(|length| length <= MAX_FILE_BYTES) {
-        eprintln!("{}: input exceeded the size limit while being read", path.to_string_lossy());
+        eprintln!(
+            "{}: input exceeded the size limit while being read",
+            path.to_string_lossy()
+        );
         return ExitCode::from(3);
     }
 

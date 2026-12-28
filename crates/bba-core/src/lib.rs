@@ -473,7 +473,6 @@ mod tests {
         assert_eq!(crc32c(b"123456789"), 0xE306_9283);
     }
 
-
     #[test]
     fn rejects_bad_magic() {
         let mut bytes = GOLDEN;
