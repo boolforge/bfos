@@ -140,71 +140,82 @@ The most useful combination is:
 
 ## 5. Portable binary and compiler strategy
 
-### 5.1 Do not standardize raw LLVM bitcode as the universal executable
+### 5.1 Separate compiler IR, portable execution, and native code
 
-LLVM IR/bitcode is excellent compiler infrastructure and useful for internal optimization and link-time optimization. It is not designed as a permanently stable, architecture-neutral application ISA. The WebAssembly FAQ explicitly discusses why LLVM bitcode does not directly meet the same portability, stability, compactness, deterministic semantics and fast-decoding goals as a portable VM instruction set.
+Do not standardize raw LLVM bitcode as the universal executable. LLVM IR/bitcode is valuable compiler infrastructure, but it is not BFOS's stable, long-term, architecture-neutral application ABI.
 
-Use LLVM IR as an optional compiler implementation layer and optimization backend. Do not make a compiler-version-specific LLVM bitcode file the sole long-term interchange artifact. Define a compact, stable BFOS portable representation with explicit semantics and versioning. Keep native object formats and ABI metadata for target-specific compilation and linking.
-
-### 5.2 Three representations, three jobs
+The current architecture decision is recorded in [Portable Execution Architecture](../specs/portable-execution-architecture.md). It establishes three distinct representations:
 
 **A. BFIR — semantic compiler IR**
 - Typed, SSA-oriented, target-aware but not tied to one CPU.
-- Carries high-level types, aliasing/provenance, memory effects, calling-convention intent, exceptions and safety properties.
-- Supports aggressive whole-program and interprocedural optimization.
-- Evolves with compiler versions; not the long-term distribution ABI.
+- Carries types, aliasing/provenance, memory effects, calling-convention intent, exceptions, and safety properties.
+- Evolves with the compiler; not a distribution ABI.
+- May be lowered through LLVM, Cranelift, QBE, GCC, or specialized backends.
 
-**B. BVM — stable portable executable bytecode**
-- Small, deterministic, compact binary encoding.
-- Fixed instruction semantics and versioned feature sets.
-- Explicit integer widths, memory model, traps, atomics, function tables and calling conventions.
-- No implicit host pointers, ambient filesystem access or arbitrary privileged operations.
-- Validated before execution; capability imports declared in a manifest.
-- Designed for fast decoding and streaming verification.
-- Supports interpreter, baseline JIT and AOT compilation.
-- Can be compiled on one architecture and executed or translated on another.
+**B. WebAssembly — initial portable executable payload**
+- BBA's `PORT` chunk initially carries a declared, validated Wasm profile.
+- Pin an exact specification release and feature allowlist before claiming conformance.
+- Use Wasm's defined virtual ISA, binary encoding, validation, and execution semantics rather than forking them.
+- Define BFOS's own capability-controlled host interface; Wasm core does not supply a universal OS API.
+- Keep JIT optional. Support interpretation and AOT where appropriate.
+- This is a practical baseline, not a claim that Wasm is suitable for every tiny target.
 
 **C. Native slices**
-- ELF, PE/COFF, Mach-O or a BFOS-native relocatable/executable format as appropriate.
-- Target-specific ABI, relocation, unwind, debug and platform metadata.
-- Optional precompiled slices in BBA for instant native startup.
+- ELF, PE/COFF, Mach-O, or a future BFOS-native format as appropriate.
+- Target-specific ABI, relocation, unwind, debug, and platform metadata.
+- Optional precompiled slices in BBA for fast startup, privileged components, and constrained targets.
 - Signed and content-addressed independently of the portable payload.
 
-BBA packages these representations and metadata together. BBA is a container, not itself an instruction set.
+BBA packages these representations and metadata together. BBA is a container, not an instruction set.
 
-### 5.3 Fast compilation pipeline
+### 5.2 Target-specific execution profiles
 
-Source → front end → BFIR → optimization passes → BVM and/or native backend → linker → BBA package.
+Do not require every processor to run the same virtual machine.
+
+| Profile | Intended systems | Execution strategy |
+|---|---|---|
+| P0 Tiny | 8/16-bit MCUs, ROM, very small RAM | Native AOT from a restricted BFIR/source subset; no Wasm runtime requirement |
+| P1 Embedded | 32-bit MCUs and small SoCs | Native AOT first; optional interpreter only after footprint measurements |
+| P2 Portable | 32/64-bit general-purpose systems | Wasm validation and interpreter/AOT/JIT runtime |
+| P3 High-performance | 64-bit desktops/servers | Compatible native slice preferred; Wasm fallback and tiered compilation |
+| P4 Isolated service | Servers, appliances, plugin hosts | Wasm sandbox with explicit capability imports and quotas |
+| P5 Research | CHERI, unusual address widths, accelerators, future architectures | Experimental backends; no stable portability promise |
+
+A program that requires unsupported features must be rejected or use a separately supplied native implementation. Portability means consistent specified behavior on supported implementations, not universal execution on every CPU.
+
+### 5.3 Compiler and runtime pipeline
+
+Source → front end → BFIR → optimization → Wasm and/or native backend → linker → BBA.
 
 At runtime:
-1. Validate BVM structure and declared features.
-2. Resolve only explicitly granted imports/capabilities.
-3. Reuse a compatible signed AOT cache entry if available.
-4. Otherwise compile a fast baseline native version.
-5. Profile hot paths and optionally tier-up to optimized native code.
-6. Persist cache artifacts keyed by payload hash, compiler identity, target triple, ABI, feature set and optimization policy.
+1. Inspect BBA and validate all offsets, lengths, hashes, signatures, and profile metadata.
+2. Select a compatible native slice or the permitted portable payload.
+3. Validate the Wasm module and its required features before instantiation.
+4. Resolve only explicitly granted capability imports and quotas.
+5. Reuse a compatible authenticated AOT cache entry or interpret/baseline-compile.
+6. Profile hot paths and optionally tier-up to optimized native code where policy permits.
 
-For devices without a practical JIT, cross-compile ahead of time or interpret a restricted profile. For 8-bit targets, do not require a large runtime or dynamic code generation.
+Cache identity must include payload digest, compiler/runtime identity, target, ABI, CPU feature set, portable profile, and optimization/security policy. A cache hit is not a trust decision.
 
-### 5.4 Compilation speed and optimization
+### 5.4 Tiny targets and compilation speed
 
-Use a tiered strategy:
-- **O0/quick:** minimal passes, fast startup and debugability.
-- **O1/baseline:** cheap local optimization and register allocation.
-- **O2/optimized:** inlining, loop transforms, devirtualization and target-specific tuning.
-- **O3/profile:** PGO, LTO, specialization and expensive whole-program transforms.
-- **Size:** code-size-oriented optimization for ROM/flash and tiny caches.
-- **Deterministic:** reproducible builds and stable output for identical declared inputs.
+An 8-bit target must not be required to implement a 32/64-bit Wasm execution model, large linear memory, dynamic allocation, threads, or a JIT. Cross-compile a restricted BFIR subset to native code and diagnose unsupported operations at compile time. Evaluate an interpreter only with measured ROM, RAM, and cycle costs.
 
-Keep compile-time budgets measurable. Cache front-end modules, validated bytecode, object files and link products. Support parallel compilation at module/function granularity without nondeterministic semantics.
+Use tiered compilation on capable systems:
+- **Quick:** minimal passes and fast startup.
+- **Baseline:** cheap local optimization.
+- **Optimized:** inlining, loop transforms, devirtualization, and target tuning.
+- **Profile-guided:** PGO/LTO and expensive whole-program transforms.
+- **Size:** optimize for ROM/flash and small caches.
+- **Deterministic:** reproducible output for identical declared inputs.
 
-### 5.5 Portability contracts
+Measure cold start, validation, compile time, peak memory, code size, steady-state throughput, and worst-case latency separately.
 
-A BVM module must declare required BVM version/features; memory/addressing model and resource needs; integer/floating-point semantics; threading and atomic requirements; imported capabilities and interface versions; ABI boundary and serialization rules; deterministic versus nondeterministic operations; optional acceleration hints.
+### 5.5 Why no custom BVM yet
 
-A native slice must additionally declare ISA, extensions, ABI, endianness, pointer/capability model, relocation model, minimum CPU and loader contract.
+A proprietary VM would require BFOS to specify and maintain encoding, numeric semantics, memory/reference rules, control flow, calls, atomics, traps, linking, imports, validation, debugging, conformance tests, fuzzing, and long-term compatibility.
 
-Portability means a well-defined program has the same specified behavior across supported implementations—not that every device can execute every feature. Unsupported capabilities must fail at validation/load time with a clear error.
+A custom BVM remains a research option only. It must not be implemented unless reproducible benchmarks and a formal semantic gap analysis show that Wasm plus native slices and direct BFIR lowering cannot meet a concrete requirement. Tiny-target constraints alone are not sufficient justification; direct native lowering may be simpler and smaller.
 
 ## 6. Proposed BFOS subsystem architecture
 
@@ -219,7 +230,7 @@ Portability means a well-defined program has the same specified behavior across 
 | Virtualization | VMs, virtual CPUs, devices, snapshots and compatibility profiles | DOS/CP/M, legacy OS/2, general hypervisor |
 | Filesystem/storage | VFS, block/object stores, snapshots and integrity | FAT-like, POSIX-like, content-addressed, flash |
 | Network | Protocol stack, sockets, message services and policy | Tiny embedded, full IP, deterministic industrial |
-| Portable runtime | BVM validation, interpreter, JIT/AOT cache and imports | Tiny interpreter, JIT, AOT-only |
+| Portable runtime | Wasm validation, interpreter, JIT/AOT cache and imports | AOT-only, interpreter, JIT |
 | User experience | Shell, event system, desktop and application bundles | Headless, embedded HMI, desktop |
 | Observability | Tracing, counters, crash dumps, audit and profiling | Minimal serial log, verified probes |
 
@@ -239,15 +250,15 @@ Portability means a well-defined program has the same specified behavior across 
 ## 8. Recommended implementation order
 
 1. Freeze vocabulary and target/profile model; separate ISA, ABI, board, execution profile and capability model.
-2. Specify BVM semantics and binary encoding before implementing optimizers.
-3. Implement a small independent BVM validator/interpreter with hostile-input fuzzing.
-4. Implement a BFIR prototype and at least two backend paths: LLVM for mainstream CPUs and a small-target path evaluated against SDCC/cc65.
+2. Pin a Wasm profile and select a runtime through footprint, licensing, conformance, and security evaluation.
+3. Implement a BBA reader/inspector and Wasm validation path with hostile-input fuzzing.
+4. Implement a BFIR prototype and at least two backend paths: a mainstream CPU backend and a restricted 8/16-bit native backend.
 5. Build BBA packaging, signing, content hashes and a reproducible AOT cache.
 6. Implement the smallest useful RT kernel profile using TRON-like primitives.
 7. Implement one MMU-equipped general-purpose profile.
 8. Add per-process namespaces, capabilities, asynchronous I/O and user-space services.
 9. Add OS/2-inspired VDM/VM support after the memory/object model is proven.
-10. Add advanced memory tiers, snapshots and nested virtualization only after instrumentation and correctness tests exist.
+10. Reconsider a custom BVM only if measured prototypes demonstrate a concrete gap that existing standards and native lowering cannot close.
 
 ## 9. Primary references
 
