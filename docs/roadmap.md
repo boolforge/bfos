@@ -22,7 +22,7 @@ Dependency-ordered roadmap, not a date promise. A milestone completes only when 
 - [ ] Pin the initial Wasm Core specification release and feature allowlist; document the exact conformance target.
 - [ ] Select a host runtime after prototype measurements; do not make it a mandatory runtime for every profile.
 - [x] Implement an allocation-free, no-unsafe structural parser with checked arithmetic and borrowed payload slices.
-- [ ] Add inspect and validate commands before hash, pack, and signing workflows.
+- [ ] Add remaining validation, hash, pack, and signing workflows; the initial bba-inspect command is now implemented.
 - [ ] Add stable diagnostics, exit codes, and machine-readable output.
 - [x] Implement the golden vector and baseline malformed-input tests (15 passing tests; full mutation coverage and fuzzing remain open).
 - [ ] Add official Wasm tests and differential tests for the pinned profile.

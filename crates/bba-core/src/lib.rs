@@ -11,6 +11,7 @@ use core::convert::TryFrom;
 pub const HEADER_SIZE: usize = 68;
 pub const DIRECTORY_ENTRY_SIZE: usize = 48;
 pub const MAX_CHUNK_ALIGNMENT: u32 = 1 << 20;
+pub const MAX_DIRECTORY_ENTRIES: u32 = 65_536;
 const MAGIC: &[u8; 8] = b"BFOSBBA\0";
 const NO_DIGEST: u32 = u32::MAX;
 const CRITICAL_FLAG: u32 = 1;
@@ -28,6 +29,7 @@ pub enum Error {
     InvalidDirectoryPresence,
     InvalidDirectoryAlignment,
     InvalidDirectoryEntrySize,
+    TooManyChunks,
     IntegerOverflow,
     OffsetOutOfRange,
     RangeOutOfBounds,
@@ -179,6 +181,10 @@ pub fn parse(bytes: &[u8]) -> Result<Artifact<'_>, Error> {
     let directory_count = read_u32(bytes, 36);
     if read_u32(bytes, 40) != DIRECTORY_ENTRY_SIZE as u32 {
         return Err(Error::InvalidDirectoryEntrySize);
+    }
+
+    if directory_count > MAX_DIRECTORY_ENTRIES {
+        return Err(Error::TooManyChunks);
     }
 
     let manifest_offset = read_u64(bytes, 44);
@@ -465,6 +471,61 @@ mod tests {
     #[test]
     fn crc32c_check_value_matches_standard_vector() {
         assert_eq!(crc32c(b"123456789"), 0xE306_9283);
+    }
+
+
+    #[test]
+    fn rejects_bad_magic() {
+        let mut bytes = GOLDEN;
+        bytes[0] ^= 1;
+        assert_eq!(parse(&bytes), Err(Error::BadMagic));
+    }
+
+    #[test]
+    fn rejects_unsupported_version() {
+        let mut bytes = GOLDEN;
+        write_u16(&mut bytes, 8, 1);
+        refresh_crc(&mut bytes);
+        assert_eq!(parse(&bytes), Err(Error::UnsupportedVersion));
+    }
+
+    #[test]
+    fn rejects_invalid_header_size() {
+        let mut bytes = GOLDEN;
+        write_u32(&mut bytes, 12, 72);
+        refresh_crc(&mut bytes);
+        assert_eq!(parse(&bytes), Err(Error::InvalidHeaderSize));
+    }
+
+    #[test]
+    fn rejects_file_size_mismatch() {
+        let mut bytes = GOLDEN;
+        write_u64(&mut bytes, 20, 123);
+        refresh_crc(&mut bytes);
+        assert_eq!(parse(&bytes), Err(Error::FileSizeMismatch));
+    }
+
+    #[test]
+    fn rejects_misaligned_directory() {
+        let mut bytes = GOLDEN;
+        write_u64(&mut bytes, 28, 70);
+        refresh_crc(&mut bytes);
+        assert_eq!(parse(&bytes), Err(Error::InvalidDirectoryAlignment));
+    }
+
+    #[test]
+    fn rejects_nonzero_header_reserved_field() {
+        let mut bytes = GOLDEN;
+        write_u32(&mut bytes, 64, 1);
+        assert_eq!(parse(&bytes), Err(Error::NonZeroHeaderReserved));
+    }
+
+    #[test]
+    fn rejects_excessive_directory_count() {
+        let mut bytes = GOLDEN;
+        write_u32(&mut bytes, 36, MAX_DIRECTORY_ENTRIES + 1);
+        refresh_crc(&mut bytes);
+        assert_eq!(parse(&bytes), Err(Error::TooManyChunks));
     }
 
     #[test]
