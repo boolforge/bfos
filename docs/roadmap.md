@@ -7,10 +7,10 @@ Dependency-ordered roadmap, not a date promise. A milestone completes only when 
 - [x] Initial BBA proposal and security model.
 - [ ] Extract original video's YouTube comments/replies through authorized session or export.
 - [ ] Audit original OS/compiler history, releases, issues and CI.
-- [ ] Decide architecture, language, target matrix and license.
+- [x] Record the initial systems architecture synthesis and target/profile model (proposal, not a frozen kernel design).\n- [x] Record the portable execution decision: BFIR + a declared Wasm profile + optional native slices; defer a custom BVM pending evidence.\n- [x] Record the memory-object, paging, tiering, and virtualization architecture proposal.\n- [ ] Select the implementation language, finalize the target matrix, and choose a project license.
 
 ## M1 — BBA host tooling
-- Finalize threat model and v0 wire layout.
+- Finalize threat model and v0 wire layout.\n- Define the initial `PORT` payload as a pinned Wasm profile; specify feature allowlist and manifest fields.\n- Do not implement a proprietary bytecode VM unless the portable-execution decision's benchmark and semantic-gap gates are met.
 - Implement no-unsafe parser with checked arithmetic and caller-provided workspace.
 - Add inspect, validate, hash and pack commands.
 - Add stable diagnostics/exit codes and machine-readable output.
@@ -33,7 +33,7 @@ Acceptance: language tests, ABI differential tests, sanitizer builds, determinis
 - UEFI x86-64 boot path and QEMU CI; legacy BIOS only if justified.
 - Serial diagnostics, memory map, page allocator, exceptions/interrupts.
 - Minimal kernel main and deterministic panic path.
-- Timer, scheduler, context switch, per-process virtual memory.
+- Timer, scheduler, context switch, per-process virtual memory.\n- Implement the first supported memory profile only; advanced tiering, user pagers, snapshots, and VM migration remain later milestones.
 - User-mode transition and syscall ABI.
 
 Acceptance: reliable QEMU boot, asserted serial logs, tested memory invariants.
