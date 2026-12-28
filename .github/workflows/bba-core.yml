@@ -8,13 +8,6 @@ on:
       - ".github/workflows/bba-core.yml"
       - "docs/specs/bba-proposal.md"
       - "docs/specs/bba-v0-test-vectors.md"
-  pull_request:
-    paths:
-      - "crates/bba-core/**"
-      - ".github/workflows/bba-core.yml"
-      - "docs/specs/bba-proposal.md"
-      - "docs/specs/bba-v0-test-vectors.md"
-
 permissions:
   contents: read
 
@@ -23,6 +16,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy

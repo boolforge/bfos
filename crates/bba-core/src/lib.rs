@@ -349,21 +349,18 @@ fn all_zero(bytes: &[u8]) -> bool {
 }
 
 fn is_known_chunk(kind: &[u8; 4]) -> bool {
-    matches!(
-        kind,
-        b"MANF"
-            | b"NATV"
-            | b"RELO"
-            | b"PORT"
-            | b"DEPS"
-            | b"CAPR"
-            | b"SIGN"
-            | b"HASH"
-            | b"DBUG"
-            | b"SRCM"
-            | b"DATA"
-            | b"SBOM"
-    )
+    kind == b"MANF"
+        || kind == b"NATV"
+        || kind == b"RELO"
+        || kind == b"PORT"
+        || kind == b"DEPS"
+        || kind == b"CAPR"
+        || kind == b"SIGN"
+        || kind == b"HASH"
+        || kind == b"DBUG"
+        || kind == b"SRCM"
+        || kind == b"DATA"
+        || kind == b"SBOM"
 }
 
 fn crc32c_header(header: &[u8]) -> u32 {
