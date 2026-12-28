@@ -21,13 +21,14 @@ Dependency-ordered roadmap, not a date promise. A milestone completes only when 
 - [x] Draft the v0 wire layout and structural validation order (still an RFC; validate with fixtures before freezing).
 - [ ] Pin the initial Wasm Core specification release and feature allowlist; document the exact conformance target.
 - [ ] Select a host runtime after prototype measurements; do not make it a mandatory runtime for every profile.
-- [ ] Implement a no-unsafe parser with checked arithmetic and caller-provided workspace.
+- [x] Implement an allocation-free, no-unsafe structural parser with checked arithmetic and borrowed payload slices.
 - [ ] Add inspect and validate commands before hash, pack, and signing workflows.
 - [ ] Add stable diagnostics, exit codes, and machine-readable output.
-- [ ] Implement the golden vector and rejection mutations in executable tests.
+- [x] Implement the golden vector and baseline malformed-input tests (15 passing tests; full mutation coverage and fuzzing remain open).
 - [ ] Add official Wasm tests and differential tests for the pinned profile.
-- [ ] Fuzz parser and validator boundaries; retain regression cases.
+- [ ] Expand tests to every documented rejection mutation; fuzz parser and validator boundaries and retain regression cases.
 - [ ] Benchmark throughput, peak memory, cold start, and small-file overhead.
+- [x] Add main-branch CI for tests and Clippy, including explicit Git SHA-256 object-format initialization.
 
 Acceptance: deterministic valid/invalid corpus; no panic on hostile input; CI fuzz harness; documented limits; reproducible output.
 
