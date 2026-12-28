@@ -58,12 +58,12 @@ Each directory entry is exactly 48 bytes:
 | digest_index | 40 | 4 | Index into the HASH table; 0xFFFFFFFF means no digest record |
 | reserved2 | 44 | 4 | Must be zero |
 
-The previous field-width shorthand was ambiguous; the explicit offsets above are normative for the proposed v0 layout. The entry is 48 bytes, not 44 bytes. An unknown chunk type with CRITICAL set makes the artifact unsupported; an unknown non-critical chunk may be skipped after its structural bounds and digest metadata have been validated. A known chunk may also be marked critical. No other entry flag semantics are defined in v0. An unknown chunk type with CRITICAL set makes the artifact unsupported; an unknown non-critical chunk may be skipped after its structural bounds and digest metadata have been validated. A known chunk may also be marked critical. No other entry flag semantics are defined in v0.
+The previous field-width shorthand was ambiguous; the explicit offsets above are normative for the proposed v0 layout. The entry is 48 bytes, not 44 bytes. An unknown chunk type with CRITICAL set makes the artifact unsupported; an unknown non-critical chunk may be skipped after its structural bounds and digest metadata have been validated. A known chunk may also be marked critical. No other entry flag semantics are defined in v0.
 
 ## v0 structural validation order
 
 1. Require at least 68 input bytes before reading the fixed header.
-2. Check magic, major/minor, exact header_size, known header flags, and zero reserved field.
+2. Check magic, major/minor, exact header_size, zero header flags (v0 defines none), and zero reserved field.
 3. Verify CRC-32C with bytes 60–63 treated as zero.
 4. Require file_size to equal the supplied file length and reject values not representable by the implementation's checked indexing operations.
 5. Require directory_entry_size == 48; bound directory_count by implementation policy before multiplication.
